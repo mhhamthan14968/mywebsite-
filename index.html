@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bindery — Book Shop Billing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+  :root{
+    --ink:#20281f;
+    --ink-soft:#2b3527;
+    --paper:#efe4c8;
+    --paper-dark:#e2d3a8;
+    --paper-line: rgba(32,40,31,0.18);
+    --brass:#8c7226;
+    --brass-bright:#a98a2e;
+    --maroon:#7a3428;
+    --muted:#6b6250;
+    --white-ink:#f7f2e2;
+    --radius: 4px;
+    --font-display:'Fraunces', serif;
+    --font-body:'Inter', sans-serif;
+    --font-mono:'Space Mono', monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--ink);
+    background-image:
+      radial-gradient(circle at 20% 10%, rgba(255,255,255,0.03), transparent 40%),
+      radial-gradient(circle at 80% 80%, rgba(255,255,255,0.02), transparent 40%);
+    font-family:var(--font-body);
+    color:var(--ink);
+    min-height:100vh;
+  }
+  #app{
+    max-width:960px;
+    margin:0 auto;
+    min-height:100vh;
+    background:var(--paper);
+    box-shadow:0 0 60px rgba(0,0,0,0.4);
+    display:flex;
+    flex-direction:column;
+  }
+  #topbar{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    padding:22px 28px;
+    background:var(--ink);
+    color:var(--white-ink);
+    border-bottom:3px solid var(--brass);
+  }
+  #topbar .brand{
+    display:flex;
+    align-items:baseline;
+    gap:10px;
+    cursor:pointer;
+  }
+  #topbar .brand .mark{
+    font-family:var(--font-display);
+    font-weight:700;
+    font-size:22px;
+    letter-spacing:0.5px;
+  }
+  #topbar .brand .shopname{
+    font-family:var(--font-mono);
+    font-size:12px;
+    color:var(--brass-bright);
+    letter-spacing:1px;
+    text-transform:uppercase;
+    border-left:1px solid rgba(247,242,226,0.25);
+    padding-left:10px;
+  }
+  .back-btn{
+    background:none;
+    border:1px solid rgba(247,242,226,0.35);
+    color:var(--white-ink);
+    font-family:var(--font-body);
+    font-size:13px;
+    padding:7px 14px;
+    border-radius:var(--radius);
+    cursor:pointer;
+    display:none;
+  }
+  .back-btn.show{display:inline-block;}
+  .back-btn:hover{background:rgba(247,242,226,0.08);}
+
+  main{flex:1; padding:32px 28px 60px;}
+  .view{display:none;}
+  .view.active{display:block; animation:fadeIn .25s ease;}
+  @keyframes fadeIn{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:translateY(0);}}
+
+  .eyebrow{
+    font-family:var(--font-mono);
+    font-size:11px;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    color:var(--muted);
+    margin:0 0 6px;
+  }
+  h1.page-title{
+    font-family:var(--font-display);
+    font-size:34px;
+    font-weight:600;
+    margin:0 0 28px;
+    color:var(--ink);
+  }
+
+  /* HOME */
+  #view-home .hero{
+    text-align:center;
+    padding:36px 20px 44px;
+  }
+  #view-home .hero .shop-mark{
+    font-family:var(--font-display);
+    font-size:52px;
+    font-weight:700;
+    color:var(--ink);
+    margin:0;
+  }
+  #view-home .hero .tagline{
+    font-family:var(--font-mono);
+    font-size:12px;
+    letter-spacing:2px;
+    text-transform:uppercase;
+    color:var(--brass);
+    margin-top:8px;
+  }
+  .action-grid{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:18px;
+    margin-top:10px;
+  }
+  @media (max-width:640px){ .action-grid{grid-template-columns:1fr;} }
+  .action-card{
+    background:var(--white-ink);
+    border:1px solid var(--paper-line);
+    border-radius:var(--radius);
+    padding:26px 20px;
+    text-align:left;
+    cursor:pointer;
+    font-family:var(--font-body);
+    position:relative;
+    transition:transform .15s ease, box-shadow .15s ease;
+    box-shadow:0 1px 0 var(--paper-line);
+  }
+  .action-card:hover{transform:translateY(-3px); box-shadow:0 8px 18px rgba(32,40,31,0.12);}
+  .action-card .num{
+    font-family:var(--font-mono);
+    font-size:11px;
+    color:var(--brass);
+    letter-spacing:1px;
+  }
+  .action-card .label{
+    font-family:var(--font-display);
+    font-size:22px;
+    font-weight:600;
+    margin:10px 0 6px;
+    color:var(--ink);
+  }
+  .action-card .desc{font-size:13px; color:var(--muted); line-height:1.4;}
+
+  /* BUTTONS */
+  .btn{
+    font-family:var(--font-body);
+    font-weight:600;
+    font-size:14px;
+    padding:11px 20px;
+    border-radius:var(--radius);
+    border:1px solid transparent;
+    cursor:pointer;
+  }
+  .btn-primary{background:var(--ink); color:var(--white-ink);}
+  .btn-primary:hover{background:var(--ink-soft);}
+  .btn-brass{background:var(--brass); color:var(--white-ink);}
+  .btn-brass:hover{background:var(--brass-bright);}
+  .btn-outline{background:transparent; border-color:var(--ink); color:var(--ink);}
+  .btn-outline:hover{background:rgba(32,40,31,0.06);}
+  .btn-danger{background:transparent; border-color:var(--maroon); color:var(--maroon);}
+  .btn-danger:hover{background:rgba(122,52,40,0.08);}
+  .btn:disabled{opacity:0.4; cursor:not-allowed;}
+
+  /* PRODUCT GRID (billing) */
+  .layout-billing{display:grid; grid-template-columns:1fr 320px; gap:26px;}
+  @media (max-width:800px){ .layout-billing{grid-template-columns:1fr;} }
+  .book-grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(130px,1fr));
+    gap:14px;
+  }
+  .book-card{
+    background:var(--white-ink);
+    border:1px solid var(--paper-line);
+    border-radius:var(--radius);
+    overflow:hidden;
+    cursor:pointer;
+    text-align:left;
+    transition:transform .12s ease;
+  }
+  .book-card:hover{transform:translateY(-2px);}
+  .book-card .thumb{
+    width:100%; aspect-ratio:3/4;
+    background:var(--paper-dark);
+    display:flex; align-items:center; justify-content:center;
+    overflow:hidden;
+  }
+  .book-card .thumb img{width:100%; height:100%; object-fit:cover;}
+  .book-card .thumb .ph{font-family:var(--font-display); font-size:28px; color:var(--muted);}
+  .book-card .info{padding:9px 10px;}
+  .book-card .name{font-size:12.5px; font-weight:600; line-height:1.25; margin-bottom:4px; color:var(--ink);}
+  .book-card .price{font-family:var(--font-mono); font-size:12.5px; color:var(--brass);}
+
+  .cart-panel{
+    background:var(--white-ink);
+    border:1px solid var(--paper-line);
+    border-radius:var(--radius);
+    padding:18px;
+    align-self:start;
+    position:sticky;
+    top:20px;
+  }
+  .cart-panel h3{font-family:var(--font-display); font-size:18px; margin:0 0 12px;}
+  .cart-item{
+    display:flex; justify-content:space-between; align-items:center;
+    font-size:13px; padding:8px 0; border-bottom:1px dashed var(--paper-line);
+  }
+  .cart-item .cn{flex:1; padding-right:8px;}
+  .cart-item .cq{display:flex; align-items:center; gap:6px; font-family:var(--font-mono);}
+  .qty-btn{
+    width:20px; height:20px; border-radius:3px; border:1px solid var(--paper-line);
+    background:var(--paper); cursor:pointer; font-family:var(--font-mono); line-height:1;
+  }
+  .cart-total{
+    display:flex; justify-content:space-between; align-items:baseline;
+    margin-top:14px; padding-top:12px; border-top:2px solid var(--ink);
+    font-family:var(--font-mono);
+  }
+  .cart-total .amt{font-size:20px; font-weight:700;}
+  .cart-empty{font-size:13px; color:var(--muted); font-style:italic;}
+
+  /* FORMS */
+  .field{margin-bottom:16px;}
+  .field label{display:block; font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:0.5px; color:var(--muted); margin-bottom:6px;}
+  .field input{
+    width:100%; padding:11px 12px; border:1px solid var(--paper-line);
+    border-radius:var(--radius); font-family:var(--font-body); font-size:14px;
+    background:var(--white-ink);
+  }
+  .field input:focus{outline:2px solid var(--brass); outline-offset:1px;}
+  .card-box{
+    background:var(--white-ink); border:1px solid var(--paper-line);
+    border-radius:var(--radius); padding:22px; max-width:420px;
+  }
+
+  /* SETTINGS */
+  .settings-list{max-width:480px; display:flex; flex-direction:column; gap:14px;}
+  .settings-row{
+    background:var(--white-ink); border:1px solid var(--paper-line);
+    border-radius:var(--radius); padding:18px 20px;
+  }
+  .settings-row h4{margin:0 0 4px; font-family:var(--font-display); font-size:17px;}
+  .settings-row p{margin:0 0 12px; font-size:13px; color:var(--muted);}
+  .inline-form{display:flex; gap:8px; flex-wrap:wrap;}
+  .inline-form input{flex:1; min-width:140px; padding:9px 10px; border:1px solid var(--paper-line); border-radius:var(--radius);}
+  .msg{font-size:12.5px; margin-top:8px; display:none;}
+  .msg.show{display:block;}
+  .msg.ok{color:#3a6b3a;}
+  .msg.err{color:var(--maroon);}
+
+  /* ADD PRODUCT */
+  .addproduct-top{display:flex; justify-content:space-between; align-items:center; margin-bottom:24px;}
+  .plus-fab{
+    width:52px; height:52px; border-radius:50%;
+    background:var(--brass); color:var(--white-ink); border:none;
+    font-size:26px; cursor:pointer; line-height:1;
+    box-shadow:0 3px 10px rgba(140,114,38,0.4);
+  }
+  .plus-fab:hover{background:var(--brass-bright);}
+  .product-list{
+    display:grid; grid-template-columns:repeat(auto-fill, minmax(160px,1fr)); gap:14px;
+  }
+  .product-row{
+    background:var(--white-ink); border:1px solid var(--paper-line); border-radius:var(--radius);
+    padding:10px; text-align:left;
+  }
+  .product-row .thumb{width:100%; aspect-ratio:3/4; background:var(--paper-dark); border-radius:3px; overflow:hidden; margin-bottom:8px; display:flex; align-items:center; justify-content:center;}
+  .product-row .thumb img{width:100%; height:100%; object-fit:cover;}
+  .product-row .name{font-size:13px; font-weight:600;}
+  .product-row .price{font-family:var(--font-mono); font-size:12px; color:var(--brass); margin:2px 0 8px;}
+  .product-row .row-actions{display:flex; gap:6px;}
+  .product-row .row-actions button{
+    flex:1; font-size:11px; padding:6px; border-radius:3px; border:1px solid var(--paper-line);
+    background:var(--paper); cursor:pointer;
+  }
+  .empty-state{
+    text-align:center; padding:50px 20px; color:var(--muted); font-size:14px;
+    border:1px dashed var(--paper-line); border-radius:var(--radius);
+  }
+
+  /* MODALS */
+  .modal{
+    position:fixed; inset:0; background:rgba(20,24,17,0.55);
+    display:flex; align-items:center; justify-content:center; z-index:100; padding:20px;
+  }
+  .modal.hidden{display:none;}
+  .modal-box{
+    background:var(--white-ink); border-radius:var(--radius); padding:28px;
+    max-width:380px; width:100%;
+  }
+  .modal-box h3{font-family:var(--font-display); font-size:20px; margin:0 0 6px;}
+  .modal-box p.hint{font-size:13px; color:var(--muted); margin:0 0 16px;}
+  .modal-actions{display:flex; gap:10px; margin-top:18px; justify-content:flex-end;}
+
+  /* RECEIPT */
+  #receiptModal .modal-box{max-width:340px; padding:0; background:transparent;}
+  .receipt-paper{
+    background:var(--white-ink);
+    padding:26px 22px 18px;
+    font-family:var(--font-mono);
+    color:var(--ink);
+    position:relative;
+    -webkit-mask-image: radial-gradient(circle 5px at 10px 100%, transparent 98%, black 100%),
+                         radial-gradient(circle 5px at 30px 100%, transparent 98%, black 100%);
+  }
+  .receipt-torn{
+    height:10px;
+    background-image: radial-gradient(circle at 10px 5px, var(--ink) 5px, transparent 6px);
+    background-size:20px 10px;
+    background-repeat:repeat-x;
+    background-color:transparent;
+    margin-top:-1px;
+  }
+  .receipt-head{text-align:center; margin-bottom:14px;}
+  .receipt-head .shop{font-family:var(--font-display); font-size:20px; font-weight:700;}
+  .receipt-head .meta{font-size:10.5px; color:var(--muted); margin-top:4px;}
+  .receipt-divider{border-top:1px dashed var(--paper-line); margin:10px 0;}
+  .receipt-line{display:flex; justify-content:space-between; font-size:12px; margin:5px 0;}
+  .receipt-line .qn{color:var(--muted);}
+  .receipt-total-line{display:flex; justify-content:space-between; font-size:15px; font-weight:700; margin-top:10px;}
+  .receipt-stamp{
+    position:absolute; top:14px; right:18px;
+    border:2px solid var(--maroon); color:var(--maroon);
+    border-radius:50%; width:64px; height:64px;
+    display:flex; align-items:center; justify-content:center; text-align:center;
+    transform:rotate(-12deg);
+    font-family:var(--font-display); font-weight:700; font-size:12px; letter-spacing:0.5px;
+    opacity:0.75;
+  }
+  .receipt-actions{display:flex; gap:10px; padding:16px 4px 0;}
+
+  @media print{
+    body *{visibility:hidden;}
+    #receiptModal, #receiptModal *{visibility:visible;}
+    #receiptModal{position:absolute; inset:0; background:white; padding:0;}
+    .receipt-actions{display:none;}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <div class="brand" onclick="goHome()">
+      <span class="mark">Bindery</span>
+      <span class="shopname" id="topbarShopName">THE CORNER BOOK SHOP</span>
+    </div>
+    <button class="back-btn" id="backBtn" onclick="goHome()">← Home</button>
+  </header>
+
+  <main>
+    <!-- HOME -->
+    <section class="view active" id="view-home">
+      <div class="hero">
+        <p class="shop-mark" id="homeShopName">The Corner Book Shop</p>
+        <p class="tagline">Billing &amp; Ledger</p>
+      </div>
+      <div class="action-grid">
+        <button class="action-card" onclick="enterBilling()">
+          <div class="num">01</div>
+          <div class="label">Billing</div>
+          <div class="desc">Pick books, build a bill, and print or download the receipt.</div>
+        </button>
+        <button class="action-card" onclick="goTo('addproduct')">
+          <div class="num">02</div>
+          <div class="label">Add Product</div>
+          <div class="desc">Add a new book with its cover image and price.</div>
+        </button>
+        <button class="action-card" onclick="enterSettings()">
+          <div class="num">03</div>
+          <div class="label">Settings</div>
+          <div class="desc">Change the password, shop name, or clear old bills.</div>
+        </button>
+      </div>
+    </section>
+
+    <!-- BILLING -->
+    <section class="view" id="view-billing">
+      <p class="eyebrow">Billing</p>
+      <h1 class="page-title">Build a bill</h1>
+      <div class="layout-billing">
+        <div>
+          <div class="book-grid" id="billingGrid"></div>
+        </div>
+        <div class="cart-panel">
+          <h3>Current bill</h3>
+          <div id="cartList"><p class="cart-empty">No books added yet. Tap a book to add it.</p></div>
+          <div class="cart-total">
+            <span>Total</span>
+            <span class="amt" id="cartTotal">$0.00</span>
+          </div>
+          <button class="btn btn-brass" style="width:100%; margin-top:14px;" id="genReceiptBtn" onclick="generateReceipt()" disabled>Generate Receipt</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="view" id="view-settings">
+      <p class="eyebrow">Settings</p>
+      <h1 class="page-title">Shop settings</h1>
+      <div class="settings-list">
+        <div class="settings-row">
+          <h4>Shop name</h4>
+          <p>Shown on the home page and printed on every receipt.</p>
+          <div class="inline-form">
+            <input type="text" id="shopNameInput" placeholder="Shop name">
+            <button class="btn btn-outline" onclick="saveShopName()">Save</button>
+          </div>
+          <div class="msg" id="shopNameMsg"></div>
+        </div>
+        <div class="settings-row">
+          <h4>Change password</h4>
+          <p>Used to open the Billing and Settings pages.</p>
+          <div class="inline-form" style="flex-direction:column;">
+            <input type="password" id="currentPwInput" placeholder="Current password">
+            <input type="password" id="newPwInput" placeholder="New password">
+            <button class="btn btn-outline" onclick="changePassword()">Update password</button>
+          </div>
+          <div class="msg" id="pwMsg"></div>
+        </div>
+        <div class="settings-row">
+          <h4>Clear all bills</h4>
+          <p>Permanently deletes every saved bill from this device. This can't be undone.</p>
+          <button class="btn btn-danger" onclick="confirmClearBills()">Delete all bills</button>
+          <div class="msg" id="clearMsg"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ADD PRODUCT -->
+    <section class="view" id="view-addproduct">
+      <div class="addproduct-top">
+        <div>
+          <p class="eyebrow">Inventory</p>
+          <h1 class="page-title" style="margin-bottom:0;">Books</h1>
+        </div>
+        <button class="plus-fab" onclick="openAddProductModal()" title="Add a book">+</button>
+      </div>
+      <div id="productListWrap"></div>
+    </section>
+  </main>
+</div>
+
+<!-- PASSWORD MODAL -->
+<div class="modal hidden" id="passwordModal">
+  <div class="modal-box">
+    <h3 id="pwModalTitle">Enter password</h3>
+    <p class="hint" id="pwModalHint">This page is protected.</p>
+    <div class="field">
+      <input type="password" id="pwModalInput" placeholder="Password" onkeydown="if(event.key==='Enter')submitPasswordModal()">
+    </div>
+    <div class="field" id="pwModalConfirmField" style="display:none;">
+      <input type="password" id="pwModalConfirmInput" placeholder="Confirm password">
+    </div>
+    <div class="msg err" id="pwModalError"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closePasswordModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="submitPasswordModal()">Continue</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD/EDIT PRODUCT MODAL -->
+<div class="modal hidden" id="productModal">
+  <div class="modal-box">
+    <h3 id="productModalTitle">Add a book</h3>
+    <div class="field">
+      <label>Cover image</label>
+      <input type="file" id="productImageInput" accept="image/*">
+    </div>
+    <div class="field">
+      <label>Book name</label>
+      <input type="text" id="productNameInput" placeholder="e.g. The Old Man and the Sea">
+    </div>
+    <div class="field">
+      <label>Price</label>
+      <input type="number" id="productPriceInput" placeholder="0.00" step="0.01" min="0">
+    </div>
+    <div class="msg err" id="productModalError"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeProductModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveProductModal()">Save book</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRM MODAL -->
+<div class="modal hidden" id="confirmModal">
+  <div class="modal-box">
+    <h3 id="confirmTitle">Are you sure?</h3>
+    <p class="hint" id="confirmHint"></p>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeConfirmModal()">Cancel</button>
+      <button class="btn btn-danger" id="confirmActionBtn">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- RECEIPT MODAL -->
+<div class="modal hidden" id="receiptModal">
+  <div class="modal-box">
+    <div class="receipt-paper" id="receiptContent"></div>
+    <div class="receipt-torn"></div>
+    <div class="receipt-actions">
+      <button class="btn btn-outline" onclick="closeReceiptModal()">Close</button>
+      <button class="btn btn-outline" onclick="printReceipt()">Print</button>
+      <button class="btn btn-primary" onclick="downloadReceiptPDF()">Download PDF</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------- STATE ---------- */
+const STORAGE_KEY = 'bindery_billing_state_v1';
+
+function defaultState(){
+  return { shopName:'The Corner Book Shop', passwordHash:null, products:[], bills:[] };
+}
+function loadState(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return defaultState();
+    const parsed = JSON.parse(raw);
+    return Object.assign(defaultState(), parsed);
+  }catch(e){ return defaultState(); }
+}
+function saveState(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+let state = loadState();
+let cart = [];
+
+async function sha256(text){
+  const enc = new TextEncoder().encode(text);
+  const buf = await crypto.subtle.digest('SHA-256', enc);
+  return Array.from(new Uint8Array(buf)).map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+function money(n){ return '$' + Number(n).toFixed(2); }
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+/* ---------- ROUTER ---------- */
+function goTo(view){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+view).classList.add('active');
+  document.getElementById('backBtn').classList.toggle('show', view !== 'home');
+  if(view === 'addproduct') renderProductList();
+  if(view === 'billing') renderBillingGrid();
+}
+function goHome(){ goTo('home'); }
+
+function renderShopName(){
+  document.getElementById('homeShopName').textContent = state.shopName;
+  document.getElementById('topbarShopName').textContent = state.shopName.toUpperCase();
+  document.getElementById('shopNameInput').value = state.shopName;
+}
+
+/* ---------- PASSWORD GATE ---------- */
+let pwModalMode = null; // 'create' | 'verify'
+let pwModalOnSuccess = null;
+
+function requirePassword(onSuccess){
+  pwModalOnSuccess = onSuccess;
+  document.getElementById('pwModalError').classList.remove('show');
+  document.getElementById('pwModalInput').value = '';
+  document.getElementById('pwModalConfirmInput').value = '';
+  if(!state.passwordHash){
+    pwModalMode = 'create';
+    document.getElementById('pwModalTitle').textContent = 'Create a password';
+    document.getElementById('pwModalHint').textContent = 'Set a password to protect this page. You\'ll need it every time you come back.';
+    document.getElementById('pwModalConfirmField').style.display = 'block';
+  } else {
+    pwModalMode = 'verify';
+    document.getElementById('pwModalTitle').textContent = 'Enter password';
+    document.getElementById('pwModalHint').textContent = 'This page is protected.';
+    document.getElementById('pwModalConfirmField').style.display = 'none';
+  }
+  document.getElementById('passwordModal').classList.remove('hidden');
+  document.getElementById('pwModalInput').focus();
+}
+function closePasswordModal(){
+  document.getElementById('passwordModal').classList.add('hidden');
+}
+async function submitPasswordModal(){
+  const pw = document.getElementById('pwModalInput').value;
+  const errEl = document.getElementById('pwModalError');
+  errEl.classList.remove('show');
+  if(!pw){ errEl.textContent = 'Enter a password.'; errEl.classList.add('show'); return; }
+  if(pwModalMode === 'create'){
+    const confirmPw = document.getElementById('pwModalConfirmInput').value;
+    if(pw.length < 4){ errEl.textContent = 'Password must be at least 4 characters.'; errEl.classList.add('show'); return; }
+    if(pw !== confirmPw){ errEl.textContent = 'Passwords do not match.'; errEl.classList.add('show'); return; }
+    state.passwordHash = await sha256(pw);
+    saveState();
+    closePasswordModal();
+    pwModalOnSuccess && pwModalOnSuccess();
+  } else {
+    const hash = await sha256(pw);
+    if(hash !== state.passwordHash){ errEl.textContent = 'Incorrect password.'; errEl.classList.add('show'); return; }
+    closePasswordModal();
+    pwModalOnSuccess && pwModalOnSuccess();
+  }
+}
+function enterBilling(){ requirePassword(()=>{ cart = []; goTo('billing'); }); }
+function enterSettings(){ requirePassword(()=>{ goTo('settings'); populateSettings(); }); }
+
+/* ---------- SETTINGS ---------- */
+function populateSettings(){
+  document.getElementById('shopNameMsg').classList.remove('show');
+  document.getElementById('pwMsg').classList.remove('show');
+  document.getElementById('clearMsg').classList.remove('show');
+  document.getElementById('currentPwInput').value = '';
+  document.getElementById('newPwInput').value = '';
+}
+function saveShopName(){
+  const val = document.getElementById('shopNameInput').value.trim();
+  const msg = document.getElementById('shopNameMsg');
+  if(!val){ msg.textContent = 'Shop name cannot be empty.'; msg.className='msg err show'; return; }
+  state.shopName = val;
+  saveState();
+  renderShopName();
+  msg.textContent = 'Shop name updated.'; msg.className='msg ok show';
+}
+async function changePassword(){
+  const cur = document.getElementById('currentPwInput').value;
+  const next = document.getElementById('newPwInput').value;
+  const msg = document.getElementById('pwMsg');
+  if(!cur || !next){ msg.textContent='Fill in both fields.'; msg.className='msg err show'; return; }
+  const curHash = await sha256(cur);
+  if(curHash !== state.passwordHash){ msg.textContent='Current password is incorrect.'; msg.className='msg err show'; return; }
+  if(next.length < 4){ msg.textContent='New password must be at least 4 characters.'; msg.className='msg err show'; return; }
+  state.passwordHash = await sha256(next);
+  saveState();
+  document.getElementById('currentPwInput').value='';
+  document.getElementById('newPwInput').value='';
+  msg.textContent='Password updated.'; msg.className='msg ok show';
+}
+function confirmClearBills(){
+  openConfirmModal('Delete all bills?', `This will permanently remove all ${state.bills.length} saved bill(s) from this device.`, ()=>{
+    state.bills = [];
+    saveState();
+    const msg = document.getElementById('clearMsg');
+    msg.textContent = 'All bills deleted.'; msg.className='msg ok show';
+    closeConfirmModal();
+  });
+}
+
+/* ---------- CONFIRM MODAL ---------- */
+function openConfirmModal(title, hint, onConfirm){
+  document.getElementById('confirmTitle').textContent = title;
+  document.getElementById('confirmHint').textContent = hint;
+  const btn = document.getElementById('confirmActionBtn');
+  const newBtn = btn.cloneNode(true);
+  btn.parentNode.replaceChild(newBtn, btn);
+  newBtn.addEventListener('click', onConfirm);
+  document.getElementById('confirmModal').classList.remove('hidden');
+}
+function closeConfirmModal(){ document.getElementById('confirmModal').classList.add('hidden'); }
+
+/* ---------- PRODUCTS ---------- */
+let editingProductId = null;
+let pendingImageData = null;
+
+function openAddProductModal(){
+  editingProductId = null;
+  pendingImageData = null;
+  document.getElementById('productModalTitle').textContent = 'Add a book';
+  document.getElementById('productImageInput').value = '';
+  document.getElementById('productNameInput').value = '';
+  document.getElementById('productPriceInput').value = '';
+  document.getElementById('productModalError').classList.remove('show');
+  document.getElementById('productModal').classList.remove('hidden');
+}
+function openEditProductModal(id){
+  const p = state.products.find(x=>x.id===id);
+  if(!p) return;
+  editingProductId = id;
+  pendingImageData = p.image || null;
+  document.getElementById('productModalTitle').textContent = 'Edit book';
+  document.getElementById('productImageInput').value = '';
+  document.getElementById('productNameInput').value = p.name;
+  document.getElementById('productPriceInput').value = p.price;
+  document.getElementById('productModalError').classList.remove('show');
+  document.getElementById('productModal').classList.remove('hidden');
+}
+function closeProductModal(){ document.getElementById('productModal').classList.add('hidden'); }
+
+document.getElementById('productImageInput').addEventListener('change', function(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev){ pendingImageData = ev.target.result; };
+  reader.readAsDataURL(file);
+});
+
+function saveProductModal(){
+  const name = document.getElementById('productNameInput').value.trim();
+  const price = parseFloat(document.getElementById('productPriceInput').value);
+  const errEl = document.getElementById('productModalError');
+  if(!name){ errEl.textContent='Enter the book name.'; errEl.classList.add('show'); return; }
+  if(isNaN(price) || price < 0){ errEl.textContent='Enter a valid price.'; errEl.classList.add('show'); return; }
+  if(editingProductId){
+    const p = state.products.find(x=>x.id===editingProductId);
+    p.name = name; p.price = price; if(pendingImageData) p.image = pendingImageData;
+  } else {
+    state.products.push({ id: uid(), name, price, image: pendingImageData });
+  }
+  saveState();
+  closeProductModal();
+  renderProductList();
+}
+function deleteProduct(id){
+  const p = state.products.find(x=>x.id===id);
+  if(!p) return;
+  openConfirmModal('Delete this book?', `"${p.name}" will be removed from your inventory.`, ()=>{
+    state.products = state.products.filter(x=>x.id!==id);
+    saveState();
+    renderProductList();
+    closeConfirmModal();
+  });
+}
+function renderProductList(){
+  const wrap = document.getElementById('productListWrap');
+  if(state.products.length === 0){
+    wrap.innerHTML = '<div class="empty-state">No books yet. Tap the + button to add your first title.</div>';
+    return;
+  }
+  wrap.innerHTML = '<div class="product-list">' + state.products.map(p=>`
+    <div class="product-row">
+      <div class="thumb">${p.image ? `<img src="${p.image}">` : `<span class="ph">📖</span>`}</div>
+      <div class="name">${escapeHtml(p.name)}</div>
+      <div class="price">${money(p.price)}</div>
+      <div class="row-actions">
+        <button onclick="openEditProductModal('${p.id}')">Edit</button>
+        <button onclick="deleteProduct('${p.id}')">Delete</button>
+      </div>
+    </div>
+  `).join('') + '</div>';
+}
+function escapeHtml(s){
+  return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+/* ---------- BILLING ---------- */
+function renderBillingGrid(){
+  const grid = document.getElementById('billingGrid');
+  if(state.products.length === 0){
+    grid.innerHTML = '<div class="empty-state">No books in inventory yet. Add some from the Add Product page.</div>';
+    return;
+  }
+  grid.innerHTML = state.products.map(p=>`
+    <button class="book-card" onclick="addToCart('${p.id}')">
+      <div class="thumb">${p.image ? `<img src="${p.image}">` : `<span class="ph">📖</span>`}</div>
+      <div class="info">
+        <div class="name">${escapeHtml(p.name)}</div>
+        <div class="price">${money(p.price)}</div>
+      </div>
+    </button>
+  `).join('');
+}
+function addToCart(id){
+  const existing = cart.find(c=>c.productId===id);
+  if(existing) existing.qty++;
+  else cart.push({ productId:id, qty:1 });
+  renderCart();
+}
+function changeQty(id, delta){
+  const item = cart.find(c=>c.productId===id);
+  if(!item) return;
+  item.qty += delta;
+  if(item.qty <= 0) cart = cart.filter(c=>c.productId!==id);
+  renderCart();
+}
+function cartTotal(){
+  return cart.reduce((sum,c)=>{
+    const p = state.products.find(x=>x.id===c.productId);
+    return sum + (p ? p.price * c.qty : 0);
+  }, 0);
+}
+function renderCart(){
+  const list = document.getElementById('cartList');
+  const genBtn = document.getElementById('genReceiptBtn');
+  if(cart.length === 0){
+    list.innerHTML = '<p class="cart-empty">No books added yet. Tap a book to add it.</p>';
+    genBtn.disabled = true;
+  } else {
+    list.innerHTML = cart.map(c=>{
+      const p = state.products.find(x=>x.id===c.productId);
+      if(!p) return '';
+      return `<div class="cart-item">
+        <span class="cn">${escapeHtml(p.name)}</span>
+        <span class="cq">
+          <button class="qty-btn" onclick="changeQty('${p.id}',-1)">−</button>
+          ${c.qty}
+          <button class="qty-btn" onclick="changeQty('${p.id}',1)">+</button>
+        </span>
+      </div>`;
+    }).join('');
+    genBtn.disabled = false;
+  }
+  document.getElementById('cartTotal').textContent = money(cartTotal());
+}
+
+/* ---------- RECEIPT ---------- */
+let lastBill = null;
+function generateReceipt(){
+  if(cart.length === 0) return;
+  const items = cart.map(c=>{
+    const p = state.products.find(x=>x.id===c.productId);
+    return { name:p.name, price:p.price, qty:c.qty };
+  });
+  const total = cartTotal();
+  const bill = { id: uid(), date: new Date().toISOString(), items, total, shopName: state.shopName };
+  state.bills.push(bill);
+  saveState();
+  lastBill = bill;
+  cart = [];
+  renderCart();
+  renderBillingGrid();
+  showReceipt(bill);
+}
+function showReceipt(bill){
+  const d = new Date(bill.date);
+  const content = document.getElementById('receiptContent');
+  content.innerHTML = `
+    <div class="receipt-stamp">PAID</div>
+    <div class="receipt-head">
+      <div class="shop">${escapeHtml(bill.shopName)}</div>
+      <div class="meta">${d.toLocaleDateString()} · ${d.toLocaleTimeString()}<br>Receipt #${bill.id}</div>
+    </div>
+    <div class="receipt-divider"></div>
+    ${bill.items.map(it=>`
+      <div class="receipt-line">
+        <span>${escapeHtml(it.name)} <span class="qn">x${it.qty}</span></span>
+        <span>${money(it.price*it.qty)}</span>
+      </div>`).join('')}
+    <div class="receipt-divider"></div>
+    <div class="receipt-total-line"><span>Total</span><span>${money(bill.total)}</span></div>
+  `;
+  document.getElementById('receiptModal').classList.remove('hidden');
+}
+function closeReceiptModal(){ document.getElementById('receiptModal').classList.add('hidden'); }
+function printReceipt(){ window.print(); }
+function downloadReceiptPDF(){
+  if(!lastBill) return;
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ unit:'pt', format:[226, 400 + lastBill.items.length*16] });
+  doc.setFont('courier','normal');
+  let y = 30;
+  doc.setFontSize(14);
+  doc.text(lastBill.shopName, 113, y, { align:'center' }); y += 16;
+  doc.setFontSize(8);
+  const d = new Date(lastBill.date);
+  doc.text(`${d.toLocaleDateString()} ${d.toLocaleTimeString()}`, 113, y, { align:'center' }); y += 10;
+  doc.text(`Receipt #${lastBill.id}`, 113, y, { align:'center' }); y += 14;
+  doc.text('--------------------------------', 113, y, { align:'center' }); y += 14;
+  doc.setFontSize(9);
+  lastBill.items.forEach(it=>{
+    doc.text(`${it.name} x${it.qty}`, 14, y);
+    doc.text(`$${(it.price*it.qty).toFixed(2)}`, 212, y, { align:'right' });
+    y += 15;
+  });
+  doc.text('--------------------------------', 113, y, { align:'center' }); y += 16;
+  doc.setFontSize(12);
+  doc.text('TOTAL', 14, y);
+  doc.text(`$${lastBill.total.toFixed(2)}`, 212, y, { align:'right' });
+  doc.save(`receipt-${lastBill.id}.pdf`);
+}
+
+/* ---------- INIT ---------- */
+renderShopName();
+goTo('home');
+</script>
+</body>
+</html>
